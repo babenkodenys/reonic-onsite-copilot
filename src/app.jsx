@@ -309,6 +309,26 @@ function App() {
   const [followUpState, setFollowUpState] = useState({ open: false, initialPrompt: "" });
   const [lightboxRef, setLightboxRef] = useState(null);
   const [dismissedNudgeIds, setDismissedNudgeIds] = useState({});
+  const [hackathonNoticeOpen, setHackathonNoticeOpen] = useState(() => {
+    try {
+      return typeof sessionStorage !== "undefined"
+        ? sessionStorage.getItem("reonic_hackathon_notice_dismissed") !== "1"
+        : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const dismissHackathonNotice = useCallback(() => {
+    setHackathonNoticeOpen(false);
+    try {
+      if (typeof sessionStorage !== "undefined") {
+        sessionStorage.setItem("reonic_hackathon_notice_dismissed", "1");
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   // Photos cache & optimistic uploads
   const [photoUrls, setPhotoUrls] = useState({});
@@ -377,6 +397,16 @@ function App() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [timelineSheet.open, closeTimelineSheet]);
+
+  // Close hackathon notice modal on Escape
+  useEffect(() => {
+    if (!hackathonNoticeOpen || screen !== "start") return;
+    const onKey = (e) => {
+      if (e.key === "Escape") dismissHackathonNotice();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hackathonNoticeOpen, screen, dismissHackathonNotice]);
 
   const refreshOfflineCount = useCallback(async () => {
     try {
@@ -1619,6 +1649,65 @@ function App() {
           {/* SCREEN 1: YOUR LIVE VISITS */}
           {screen === "start" && (
             <div className="screen">
+              {hackathonNoticeOpen && (
+                <div
+                  className="modal-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="hackathon-notice-title"
+                  style={{ alignItems: "center", padding: 18, zIndex: 60 }}
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) dismissHackathonNotice();
+                  }}
+                >
+                  <div
+                    className="card"
+                    style={{
+                      width: "100%",
+                      maxWidth: 348,
+                      padding: "18px 18px 16px",
+                      borderRadius: "var(--r-lg)",
+                      boxShadow: "var(--sh-lg)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <span className="badge badge-warn" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <Icon n="spark" s={12} /> Hackathon Build
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn ghost"
+                        style={{ width: 28, height: 28 }}
+                        aria-label="Close notice"
+                        onClick={dismissHackathonNotice}
+                      >
+                        <Icon n="x" s={16} />
+                      </button>
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <h2 id="hackathon-notice-title" style={{ margin: 0, fontSize: 17, lineHeight: 1.25, fontWeight: 700 }}>
+                        Design update coming this week
+                      </h2>
+                      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "var(--ink-secondary)" }}>
+                        You&apos;re viewing the raw prototype straight from the hackathon. A refreshed UI/UX design will be published later this week — feel free to click around and test the interactive flow in the meantime.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ width: "100%", minHeight: 42, marginTop: 2 }}
+                      onClick={dismissHackathonNotice}
+                    >
+                      Explore Prototype
+                    </button>
+                  </div>
+                </div>
+              )}
               <header className="phone-hdr">
                 <div style={{ display: "flex", alignItems: "center", gap: 9, flex: 1, minWidth: 0 }}>
                   <ReonicMark size={26} />

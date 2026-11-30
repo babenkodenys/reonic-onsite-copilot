@@ -74,6 +74,13 @@ export class ApiError extends Error {
 export function resetPortfolioDemo() {
   mockBackend.resetDemo();
   setSessionToken("");
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.removeItem("reonic_hackathon_notice_dismissed");
+    }
+  } catch {
+    // ignore storage errors
+  }
   if (typeof window !== "undefined") {
     try {
       const url = new URL(window.location.href);
